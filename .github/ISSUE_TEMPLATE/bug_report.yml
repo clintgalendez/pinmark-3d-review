@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences describing the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a clean state (for example, a fresh `docker compose up`).
+      placeholder: |
+        1. Open http://localhost:8080/?asset=pump-skid
+        2. Click the motor housing
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include error messages, the response status and `traceId` from the problem details if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Low - cosmetic or has an easy workaround
+        - Medium - a feature is impaired
+        - High - a main flow is blocked
+        - Critical - data loss or security issue
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, operating system, and the commit or release.
+      placeholder: Chrome 143, macOS 26, v1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, logs or traces
+      description: Attach a screenshot, a Playwright trace or relevant API log lines. Remove any personal data first.
