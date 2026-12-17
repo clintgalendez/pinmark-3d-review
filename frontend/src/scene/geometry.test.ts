@@ -1,4 +1,4 @@
-import { BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { BoxGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { focusPose, placementFromHit, resolveModelUrl, viewCommandForKey } from './geometry';
 
@@ -22,6 +22,24 @@ describe('placementFromHit', () => {
       normal: { x: 0, y: 0, z: 1 },
       partName: 'Motor housing',
     });
+  });
+
+  it('keeps the normal perpendicular to the surface under non-uniform scale', () => {
+    // A plane tilted 45° about Y, then stretched 2x along X: the surface tilts and the
+    // correct normal tilts the other way, which only the normal matrix gets right.
+    const geometry = new PlaneGeometry(1, 1).rotateY(Math.PI / 4);
+    const mesh = new Mesh(geometry, new MeshBasicMaterial());
+    mesh.scale.set(2, 1, 1);
+    mesh.updateMatrixWorld(true);
+    const [hit] = new Raycaster(new Vector3(0, 0, 5), new Vector3(0, 0, -1)).intersectObject(mesh);
+    if (!hit) throw new Error('expected a hit');
+
+    const normal = placementFromHit(hit)?.normal;
+    const tangent = new Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2).applyMatrix4(mesh.matrixWorld);
+
+    expect(normal?.x).toBeCloseTo(0.4472, 4);
+    expect(normal?.z).toBeCloseTo(0.8944, 4);
+    expect(new Vector3(normal?.x, normal?.y, normal?.z).dot(tangent)).toBeCloseTo(0, 4);
   });
 
   it('reports an unnamed part as null', () => {

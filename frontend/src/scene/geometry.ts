@@ -1,4 +1,4 @@
-import { type Intersection, Vector3 as ThreeVector3 } from 'three';
+import { type Intersection, Matrix3, Vector3 as ThreeVector3 } from 'three';
 import type { Vector3 } from '../api/types';
 
 /** Where a reviewer placed a pin: a world-space surface point, its normal, and the part hit. */
@@ -12,10 +12,12 @@ export interface Placement {
 const round = (n: number) => Math.round(n * 10_000) / 10_000 || 0;
 const toPlain = (v: ThreeVector3): Vector3 => ({ x: round(v.x), y: round(v.y), z: round(v.z) });
 
-/** Converts a raycast hit on the model into a placement, using the face normal in world space. */
+/** Converts a raycast hit on the model into a placement, with the face normal in world space. */
 export function placementFromHit(hit: Intersection): Placement | null {
   if (!hit.face) return null;
-  const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  // The normal matrix (inverse transpose) keeps normals perpendicular under non-uniform scale.
+  const normalMatrix = new Matrix3().getNormalMatrix(hit.object.matrixWorld);
+  const normal = hit.face.normal.clone().applyMatrix3(normalMatrix).normalize();
   const partName: unknown = hit.object.userData.partName;
   return {
     position: toPlain(hit.point),
