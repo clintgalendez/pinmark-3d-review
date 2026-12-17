@@ -81,8 +81,10 @@ export function AnnotationForm({
     onSubmit(values);
   }
 
+  // A request cannot be taken back once sent, so cancelling is disabled while one is in flight;
+  // otherwise the save could land after the user believes they discarded it.
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !pending) {
       event.preventDefault();
       onCancel();
     }
@@ -127,7 +129,12 @@ export function AnnotationForm({
             >
               Save my version anyway
             </button>
-            <button type="button" className={buttonClass.secondary} onClick={onCancel}>
+            <button
+              type="button"
+              className={buttonClass.secondary}
+              disabled={pending}
+              onClick={onCancel}
+            >
               Discard my edits
             </button>
           </div>
@@ -222,7 +229,12 @@ export function AnnotationForm({
         <button type="submit" className={buttonClass.primary} disabled={pending}>
           {pending ? 'Saving…' : mode === 'create' ? 'Save annotation' : 'Save changes'}
         </button>
-        <button type="button" className={buttonClass.secondary} onClick={onCancel}>
+        <button
+          type="button"
+          className={buttonClass.secondary}
+          disabled={pending}
+          onClick={onCancel}
+        >
           Cancel
         </button>
       </div>

@@ -123,6 +123,35 @@ describe('annotation panel', () => {
     );
   });
 
+  it('cannot be cancelled while a save is in flight', async () => {
+    const dataSource = memoryDataSource([guard]);
+    let finishSave: () => void = () => undefined;
+    const create = dataSource.createAnnotation.getMockImplementation();
+    if (!create) throw new Error('expected a default implementation');
+    dataSource.createAnnotation.mockImplementationOnce(
+      (...args) =>
+        new Promise((resolve) => {
+          finishSave = () => {
+            resolve(create(...args));
+          };
+        }),
+    );
+    const { user } = await renderApp(dataSource);
+
+    await user.click(screen.getByRole('button', { name: 'Simulate placing a pin' }));
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Slow save');
+    await user.click(screen.getByRole('button', { name: 'Save annotation' }));
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeInTheDocument();
+
+    finishSave();
+    expect(
+      await screen.findByRole('heading', { name: 'Annotation 2: Slow save' }),
+    ).toBeInTheDocument();
+  });
+
   it('cancels a new annotation with Escape', async () => {
     const { user } = await renderApp();
     await screen.findByText('Guard too close to hub');
