@@ -1,0 +1,10 @@
+package-lock.json
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+backend/**/bin/
+backend/**/obj/
+backend/**/Migrations/
+*.glb
