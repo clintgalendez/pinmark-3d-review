@@ -9,5 +9,6 @@
 | [0005](0005-api-contract.md)                        | API contract: full updates with a version, names for enums, problem details for errors  | Accepted |
 | [0006](0006-frontend-tooling.md)                    | Front-end tooling: Vite, React, strict TypeScript, Tailwind CSS, ESLint and Vitest      | Accepted |
 | [0007](0007-container-and-aws-mapping.md)           | Ship one container image; run locally with Docker Compose; map to AWS without deploying | Accepted |
+| [0008](0008-end-to-end-tests.md)                    | Run end-to-end tests against the container stack in Chromium with software WebGL        | Accepted |
 
 New ADRs start from [`0000-template.md`](0000-template.md).

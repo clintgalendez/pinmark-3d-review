@@ -45,6 +45,8 @@ export function Viewer({ onPlaceMissed, ...sceneProps }: ViewerProps) {
   const helpId = useId();
   const { asset, onPlace } = sceneProps;
   const loading = useProgress((state) => state.active);
+  // Busy until the model is loaded and framed; assistive tech and the E2E tests both wait on it.
+  const [ready, setReady] = useState(false);
 
   function handleKeyDown(event: KeyboardEvent) {
     const controls = controlsRef.current;
@@ -82,6 +84,7 @@ export function Viewer({ onPlaceMissed, ...sceneProps }: ViewerProps) {
           aria-roledescription="3D viewer"
           aria-label={`${asset.name}, 3D view`}
           aria-describedby={helpId}
+          aria-busy={!ready}
           tabIndex={0}
           onKeyDown={handleKeyDown}
           className="absolute inset-0 cursor-crosshair focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-amber-400"
@@ -92,7 +95,12 @@ export function Viewer({ onPlaceMissed, ...sceneProps }: ViewerProps) {
             <directionalLight position={[3, 5, 4]} intensity={2.5} />
             <CameraControls ref={controlsRef} makeDefault smoothTime={0.35} />
             <Suspense fallback={null}>
-              <Scene {...sceneProps} controlsRef={controlsRef} centreHitRef={centreHitRef} />
+              <Scene
+                {...sceneProps}
+                controlsRef={controlsRef}
+                centreHitRef={centreHitRef}
+                onReady={setReady}
+              />
             </Suspense>
           </Canvas>
         </div>
@@ -137,6 +145,8 @@ export function Viewer({ onPlaceMissed, ...sceneProps }: ViewerProps) {
 interface SceneProps extends Omit<ViewerProps, 'onPlaceMissed'> {
   controlsRef: RefObject<CameraControls | null>;
   centreHitRef: RefObject<(() => Placement | null) | null>;
+  /** Must be stable: it is an effect dependency. */
+  onReady: (ready: true) => void;
 }
 
 function Scene({
@@ -148,6 +158,7 @@ function Scene({
   onSelect,
   controlsRef,
   centreHitRef,
+  onReady,
 }: SceneProps) {
   const { scene } = useGLTF(resolveModelUrl(asset.modelUrl));
   const camera = useThree((state) => state.camera);
@@ -163,8 +174,9 @@ function Scene({
     // fitToSphere keeps the initial three-quarter angle; fitToBox would snap to a face.
     void controls.fitToSphere(scene, false).then(() => {
       controls.saveState();
+      onReady(true);
     });
-  }, [scene, controlsRef]);
+  }, [scene, controlsRef, onReady]);
 
   // Fly to the selected pin. Depends on primitives so a refetch of the same pin does not re-fly.
   const selected = pins.find((p) => p.annotation.id === selectedId)?.annotation;
