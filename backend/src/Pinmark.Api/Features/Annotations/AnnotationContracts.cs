@@ -41,9 +41,12 @@ public sealed record CreateAnnotationRequest(
                 $"Each coordinate must be between -{CoordinateLimit} and {CoordinateLimit}.", [nameof(Position)]);
         }
 
-        if (Normal is { } normal && normal.Length() < 1e-6)
+        // Bounding the components first also keeps Length() from overflowing to infinity.
+        if (Normal is { } normal && (!normal.IsWithin(CoordinateLimit) || normal.Length() < 1e-6))
         {
-            yield return new ValidationResult("The surface normal must not be a zero vector.", [nameof(Normal)]);
+            yield return new ValidationResult(
+                $"The surface normal must be non-zero with each component between -{CoordinateLimit} and {CoordinateLimit}.",
+                [nameof(Normal)]);
         }
     }
 

@@ -18,18 +18,31 @@ public static class AnnotationEndpoints
         api.MapDelete("/annotations/{id:guid}", DeleteAsync).WithName("DeleteAnnotation");
     }
 
-    private static async Task<Results<Ok<List<AnnotationResponse>>, ProblemHttpResult>> ListAsync(
-        string assetId, AnnotationStatus? status, PinmarkDbContext db, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<List<AnnotationResponse>>, ValidationProblem, ProblemHttpResult>> ListAsync(
+        string assetId, string? status, PinmarkDbContext db, CancellationToken cancellationToken)
     {
+        // Bound as a string: enum binding would accept numbers ("0") and log a bad value as a server error.
+        var statusName = status is null
+            ? null
+            : Enum.GetNames<AnnotationStatus>().FirstOrDefault(name => name.Equals(status, StringComparison.OrdinalIgnoreCase));
+        if (status is not null && statusName is null)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["status"] = [$"Status must be one of: {string.Join(", ", Enum.GetNames<AnnotationStatus>())}."],
+            });
+        }
+
         if (!await db.Assets.AnyAsync(a => a.Id == assetId, cancellationToken))
         {
             return AssetNotFound(assetId);
         }
 
         var query = db.Annotations.AsNoTracking().Where(a => a.AssetId == assetId);
-        if (status is not null)
+        if (statusName is not null)
         {
-            query = query.Where(a => a.Status == status);
+            var filter = Enum.Parse<AnnotationStatus>(statusName);
+            query = query.Where(a => a.Status == filter);
         }
 
         var annotations = await query.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id).ToListAsync(cancellationToken);

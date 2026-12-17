@@ -148,14 +148,29 @@ public sealed class AnnotationsApiTests(PostgresFixture postgres) : IAsyncDispos
         Assert.Equal([second.Id], resolved.Select(a => a.Id));
     }
 
-    [Fact]
-    public async Task List_rejects_an_unknown_status_filter()
+    [Theory]
+    [InlineData("Closed")]
+    [InlineData("0")]
+    [InlineData("1")]
+    public async Task List_rejects_unknown_or_numeric_status_filters(string status)
     {
         using var client = _factory.CreateClient();
 
-        var response = await client.GetAsync($"/api/assets/{SampleData.PumpSkidId}/annotations?status=Closed", Ct);
+        var response = await client.GetAsync($"/api/assets/{SampleData.PumpSkidId}/annotations?status={status}", Ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await AssertValidationProblemAsync(response);
+        Assert.Contains("status", problem.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task List_status_filter_ignores_case()
+    {
+        using var client = _factory.CreateClient();
+        var open = await CreateAsync(client, SampleData.PumpSkidId, "Still open");
+
+        var result = await ListAsync(client, SampleData.PumpSkidId, "?status=open");
+
+        Assert.Equal([open.Id], result.Select(a => a.Id));
     }
 
     [Fact]

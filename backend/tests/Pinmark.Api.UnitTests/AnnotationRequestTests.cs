@@ -31,6 +31,17 @@ public sealed class AnnotationRequestTests
     }
 
     [Fact]
+    public void Create_request_rejects_a_normal_too_large_to_normalise()
+    {
+        // 1e200 squared overflows to infinity, which would normalise to a zero vector.
+        var request = ValidCreate(normal: new Vector3D(1e200, 0, 0));
+
+        var error = Assert.Single(request.Validate(new ValidationContext(request)));
+
+        Assert.Equal([nameof(CreateAnnotationRequest.Normal)], error.MemberNames);
+    }
+
+    [Fact]
     public void Create_request_rejects_coordinates_beyond_the_limit()
     {
         var request = ValidCreate(position: new Vector3D(0, CreateAnnotationRequest.CoordinateLimit + 1, 0));
