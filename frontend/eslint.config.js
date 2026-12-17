@@ -43,6 +43,11 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // Playwright fixtures call `use()`, which the React hooks rules mistake for React's `use`.
+    files: ['e2e/**/*.ts'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
+  {
     files: ['*.config.{js,ts}'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
