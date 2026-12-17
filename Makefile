@@ -5,6 +5,8 @@
 export
 
 BACKEND := backend
+# `make dev` runs the API on the host, so it needs the same database settings Compose uses.
+DEV_CONNECTION = Host=localhost;Port=$(or $(DB_PORT),5432);Database=$(or $(POSTGRES_DB),pinmark);Username=$(or $(POSTGRES_USER),pinmark);Password=$(or $(POSTGRES_PASSWORD),pinmark)
 
 .PHONY: help up down logs reset-db install dev test test-backend test-frontend lint format
 
@@ -32,7 +34,7 @@ install: ## Install front-end dependencies and .NET tools
 dev: install ## Database in Docker; API and Vite dev server locally with reload
 	docker compose up --detach --wait db
 	@trap 'kill 0' EXIT; \
-	  (cd $(BACKEND) && dotnet watch run --project src/Pinmark.Api) & \
+	  (cd $(BACKEND) && ConnectionStrings__Pinmark='$(DEV_CONNECTION)' dotnet watch run --project src/Pinmark.Api) & \
 	  npm run dev --workspace frontend & \
 	  wait
 
