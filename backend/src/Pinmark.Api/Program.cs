@@ -12,7 +12,7 @@ builder.Services.AddOpenApi();
 // Enums travel as names only; numeric values would let undefined members through.
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
-builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TimeProvider>(new MicrosecondTimeProvider());
 builder.Services.AddPinmarkDatabase();
 
 var app = builder.Build();
