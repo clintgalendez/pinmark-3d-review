@@ -8,7 +8,7 @@ BACKEND := backend
 # `make dev` runs the API on the host, so it needs the same database settings Compose uses.
 DEV_CONNECTION = Host=localhost;Port=$(or $(DB_PORT),5432);Database=$(or $(POSTGRES_DB),pinmark);Username=$(or $(POSTGRES_USER),pinmark);Password=$(or $(POSTGRES_PASSWORD),pinmark)
 
-.PHONY: help up down logs reset-db install dev test test-backend test-frontend lint format
+.PHONY: help up down logs reset-db install dev test test-backend test-frontend e2e lint format
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -45,6 +45,10 @@ test-backend: ## Run backend unit and integration tests (needs Docker for Postgr
 
 test-frontend: ## Run front-end unit and component tests
 	npm test --workspace frontend
+
+e2e: up ## Run the Playwright end-to-end tests against the Compose stack
+	npx --workspace frontend playwright install chromium
+	npm run test:e2e --workspace frontend
 
 lint: ## Run every formatter check, linter and type check
 	npm run format:check
