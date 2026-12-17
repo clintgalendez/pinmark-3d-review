@@ -1,5 +1,6 @@
 package-lock.json
 packages.lock.json
+dotnet-tools.json
 node_modules/
 dist/
 coverage/

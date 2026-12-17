@@ -4,20 +4,23 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Pinmark.Api.IntegrationTests.Infrastructure;
 
 namespace Pinmark.Api.IntegrationTests;
 
-public sealed class HostingTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class HostingTests(PostgresFixture postgres) : IAsyncDisposable
 {
+    private readonly PinmarkApiFactory _factory = PinmarkApiFactory.WithFreshDatabase(postgres);
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
+
     [Fact]
-    public async Task Health_endpoint_reports_healthy()
+    public async Task Health_endpoint_reports_healthy_when_the_database_is_reachable()
     {
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/health", Ct);
 
@@ -26,9 +29,25 @@ public sealed class HostingTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Health_endpoint_reports_unhealthy_but_liveness_stays_up_when_the_database_is_unreachable()
+    {
+        await using var factory = new PinmarkApiFactory(
+            "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=2",
+            migrateOnStartup: false);
+        using var client = factory.CreateClient();
+
+        var health = await client.GetAsync("/health", Ct);
+        var liveness = await client.GetAsync("/health/live", Ct);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, health.StatusCode);
+        Assert.Equal("Unhealthy", await health.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.OK, liveness.StatusCode);
+    }
+
+    [Fact]
     public async Task Unknown_route_returns_problem_details()
     {
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/api/does-not-exist", Ct);
 
@@ -41,7 +60,7 @@ public sealed class HostingTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Unhandled_exception_returns_problem_details_without_internals_outside_development()
     {
-        using var productionFactory = factory.WithWebHostBuilder(builder =>
+        await using var productionFactory = _factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
             builder.ConfigureServices(services =>
@@ -61,7 +80,7 @@ public sealed class HostingTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task OpenApi_document_is_served()
     {
-        using var client = factory.CreateClient();
+        using var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/openapi/v1.json", Ct);
 
