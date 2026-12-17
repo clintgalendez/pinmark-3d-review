@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { ApiError } from './api/ApiError';
 import type { DataSource } from './api/DataSource';
 import { makeAnnotation } from './test/fixtures';
 import { createWrapper } from './test/providers';
@@ -31,6 +33,19 @@ describe('App shell', () => {
     expect(screen.getByRole('region', { name: '3D viewer' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Annotations' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main');
+  });
+
+  it('shows why the models could not be loaded and lets the user retry', async () => {
+    const listAssets = vi
+      .fn<DataSource['listAssets']>()
+      .mockRejectedValueOnce(new ApiError(0))
+      .mockResolvedValue([]);
+    const failing: DataSource = { ...dataSource, listAssets };
+    render(<App />, { wrapper: createWrapper(failing) });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach the server.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(listAssets).toHaveBeenCalledTimes(2);
   });
 
   it('explains when the browser cannot show 3D instead of failing', async () => {

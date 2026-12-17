@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useAnnotations, useAssets } from './api/hooks';
 import type { Placement } from './scene/geometry';
+import { ErrorMessage } from './ui/ErrorMessage';
 
 // three.js is most of the bundle; loading it separately lets the rest of the page render first.
 const Viewer = lazy(() => import('./scene/Viewer').then((m) => ({ default: m.Viewer })));
@@ -34,6 +35,21 @@ export function App() {
       </header>
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col lg:flex-row">
         <section aria-label="3D viewer" className="min-h-80 flex-1 bg-slate-900">
+          {assets.isPending && (
+            <p role="status" className="p-4 text-sm text-slate-300">
+              Loading models…
+            </p>
+          )}
+          {assets.isError && (
+            <div className="p-4">
+              <ErrorMessage
+                error={assets.error}
+                onRetry={() => {
+                  void assets.refetch();
+                }}
+              />
+            </div>
+          )}
           {asset && (
             <Suspense
               fallback={
