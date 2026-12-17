@@ -27,6 +27,10 @@ export default defineConfig(
     },
     rules: {
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      // The 3D viewer is a focusable div with role="application" that handles its own keys.
+      // The tabindex rule below still allows focus only on that role.
+      'jsx-a11y-x/no-noninteractive-element-interactions': ['error', { div: ['onKeyDown'] }],
+      'jsx-a11y-x/no-noninteractive-tabindex': ['error', { roles: ['tabpanel', 'application'] }],
     },
   },
   {
