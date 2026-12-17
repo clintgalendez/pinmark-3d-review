@@ -65,3 +65,21 @@ jobs:
         run: |
           npm run models:generate -w frontend
           git diff --exit-code -- frontend/public/models
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the image and start the stack
+        run: docker compose up --build --detach --wait
+      - name: Smoke test the running app
+        run: |
+          curl --fail --silent http://localhost:8080/health
+          curl --fail --silent http://localhost:8080/ | grep -q '<title>Pinmark</title>'
+          curl --fail --silent --output /dev/null --write-out '%{content_type}\n' http://localhost:8080/models/pump-skid.glb | grep -q 'model/gltf-binary'
+          test "$(curl --fail --silent http://localhost:8080/api/assets/pump-skid/annotations | jq length)" -gt 0
+          test "$(docker compose exec app id -u)" != "0"
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
