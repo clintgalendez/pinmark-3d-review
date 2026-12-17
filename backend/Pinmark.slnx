@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Pinmark.Api.IntegrationTests/Pinmark.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Pinmark.Api.UnitTests/Pinmark.Api.UnitTests.csproj" />
   </Folder>
 </Solution>

@@ -50,4 +50,15 @@ public enum AnnotationStatus
     Resolved,
 }
 
-public readonly record struct Vector3D(double X, double Y, double Z);
+public readonly record struct Vector3D(double X, double Y, double Z)
+{
+    public double Length() => Math.Sqrt((X * X) + (Y * Y) + (Z * Z));
+
+    public Vector3D Normalized()
+    {
+        var length = Length();
+        return new(X / length, Y / length, Z / length);
+    }
+
+    public bool IsWithin(double limit) => Math.Abs(X) <= limit && Math.Abs(Y) <= limit && Math.Abs(Z) <= limit;
+}
