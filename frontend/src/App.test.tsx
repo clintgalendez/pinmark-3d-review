@@ -25,12 +25,12 @@ const dataSource: DataSource = {
 };
 
 describe('App shell', () => {
-  it('renders the landmarks and a skip link to the main content', () => {
+  it('renders the landmarks and a skip link to the main content', async () => {
     render(<App />, { wrapper: createWrapper(dataSource) });
 
     expect(screen.getByRole('banner')).toHaveTextContent('Pinmark');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
-    expect(screen.getByRole('region', { name: '3D viewer' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '3D viewer' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Annotations' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main');
   });
