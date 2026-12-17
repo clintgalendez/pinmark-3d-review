@@ -61,3 +61,7 @@ jobs:
       - run: npm run typecheck -w frontend
       - run: npm test -w frontend
       - run: npm run build -w frontend
+      - name: Check the sample models are up to date
+        run: |
+          npm run models:generate -w frontend
+          git diff --exit-code -- frontend/public/models
