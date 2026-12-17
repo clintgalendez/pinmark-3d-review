@@ -10,6 +10,15 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
     open-pull-requests-limit: 5
+    ignore:
+      # Node types follow the oldest supported runtime (`engines.node: >=24`), so code cannot
+      # use APIs that runtime lacks. Raise this together with `engines`.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Type-aware linting is the main type-safety gate, and typescript-eslint 8 supports
+      # TypeScript < 6.1 only. Take a TypeScript major once typescript-eslint supports it.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
