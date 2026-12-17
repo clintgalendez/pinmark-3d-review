@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Lets tests import the sample models; the app itself loads them from public/ by URL.
+  assetsInclude: ['**/*.glb'],
   server: {
     port: 5173,
     proxy: {
